@@ -31,23 +31,26 @@
   let relojToast;
   function avisar(txt) {
     toast.textContent = txt;
-    toast.classList.add("show");
+    toast.classList.add("is-visible");
     clearTimeout(relojToast);
-    relojToast = setTimeout(() => toast.classList.remove("show"), 2400);
+    relojToast = setTimeout(() => toast.classList.remove("is-visible"), 2400);
   }
 
   /* ---------- Carrito (se guarda en este navegador) ---------- */
   let carrito = [];
-  try { carrito = JSON.parse(localStorage.getItem("tecnoding-carrito") || "[]").filter((i) => C[i.id]); } catch (e) { carrito = []; }
+  try { carrito = JSON.parse(localStorage.getItem("tecnoding-carrito") || "[]"); } catch (e) { carrito = []; }
+  // lo guardado se pone al día: fuera lo que ya no está y precio vigente de cada versión
+  const precioDe = (p, v) => (p.v.length ? (p.v.find((x) => x[0] === v) || [])[1] : p.p);
+  carrito = (Array.isArray(carrito) ? carrito : []).filter((i) => i && C[i.id] && i.cant > 0 && precioDe(C[i.id], i.v) != null).map((i) => ({ ...i, precio: precioDe(C[i.id], i.v) }));
   const guardar = () => { try { localStorage.setItem("tecnoding-carrito", JSON.stringify(carrito)); } catch (e) { /* sin almacenamiento */ } };
   const total = () => carrito.reduce((s, i) => s + i.precio * i.cant, 0);
 
   function agregar(id, variante, cant = 1, origen, color = "") {
     const p = C[id];
     if (!p) return;
-    const v = variante || (p.v.length ? p.v[0][0] : "");
+    const v = variante || (p.v.length ? p.v.reduce((a, b) => (b[1] < a[1] ? b : a))[0] : ""); // sin elegir: la del precio "desde"
     color = color || (p.col.length ? p.col[0][0] : "");
-    const precio = v ? (p.v.find((x) => x[0] === v) || [, p.p])[1] : p.p;
+    const precio = precioDe(p, v) ?? p.p;
     const linea = carrito.find((i) => i.id === id && i.v === v && (i.color || "") === color);
     if (linea) linea.cant += cant; else carrito.push({ id, v, precio, cant, color });
     guardar();
@@ -195,8 +198,8 @@
     if (!add) return;
     const p = C[add.dataset.add];
     if (!p) return;
-    const tile = add.closest(".tile");
-    agregar(add.dataset.add, "", 1, tile ? $(".tile-stage img", tile) : null);
+    const tile = add.closest(".tile, .nuevo");
+    agregar(add.dataset.add, "", 1, tile ? $(".tile-stage img, .nuevo-foto img", tile) : null);
   });
 
   /* ---------- Carrito y cuestionario de pedido ---------- */
@@ -256,6 +259,24 @@
   caja.addEventListener("click", () => { caja.hidden = true; entrada.value = ""; });
   document.addEventListener("click", (ev) => { if (!ev.target.closest("#search")) caja.hidden = true; });
 
+  /* ---------- Fichas con profundidad: se inclinan y la luz sigue al mouse ---------- */
+  if (!quieto && matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    const con3d = ".tile, .sec-card, .nuevo, .pdp-stage";
+    document.addEventListener("pointermove", (ev) => {
+      const f = ev.target.closest(con3d);
+      if (!f) return;
+      const r = f.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width, y = (ev.clientY - r.top) / r.height;
+      f.style.setProperty("--mx", (x * 100).toFixed(1) + "%");
+      f.style.setProperty("--my", (y * 100).toFixed(1) + "%");
+      f.style.setProperty("--px", (x * 2 - 1).toFixed(3));
+      f.style.setProperty("--py", (y * 2 - 1).toFixed(3));
+    }, { passive: true });
+    document.addEventListener("pointerout", (ev) => {
+      const f = ev.target.closest(con3d);
+      if (f && !f.contains(ev.relatedTarget)) { f.style.setProperty("--px", 0); f.style.setProperty("--py", 0); }
+    });
+  }
+
   /* ---------- Entradas suaves al hacer scroll ---------- */
   function animarScroll() {
     if (!conGsap() || !window.ScrollTrigger) return;
@@ -264,7 +285,9 @@
     if (hay(".rail-item")) gsap.from(".rail-item", { y: 24, opacity: 0, duration: 0.7, stagger: 0.04, ease: "power3.out", scrollTrigger: { trigger: ".rail", start: "top 88%", once: true } });
     $$(".cat-head").forEach((h) => gsap.from(h.children, { y: 28, opacity: 0, duration: 0.8, stagger: 0.08, ease: "power3.out", scrollTrigger: { trigger: h, start: "top 85%", once: true } }));
     if (hay(".tile")) ScrollTrigger.batch(".tile", { start: "top 92%", once: true,
-      onEnter: (els) => gsap.fromTo(els, { y: 36, opacity: 0 }, { y: 0, opacity: 1, duration: 0.8, stagger: 0.06, ease: "power3.out", clearProps: "transform,opacity" }) });
+      onEnter: (els) => gsap.fromTo(els, { y: 36, opacity: 0, transition: "none" }, { y: 0, opacity: 1, duration: 0.8, stagger: 0.06, ease: "power3.out", clearProps: "transform,opacity,transition" }) });
+    if (hay(".nuevo")) gsap.from(".nuevo", { y: 60, opacity: 0, duration: 1, stagger: 0.1, ease: "power3.out", clearProps: "transform,opacity", scrollTrigger: { trigger: ".nuevos-grid", start: "top 82%", once: true } });
+    if (hay(".close-prod")) gsap.from(".close-prod", { y: -50, opacity: 0, duration: 1.1, ease: "power3.out", scrollTrigger: { trigger: ".close", start: "top 65%", once: true } });
     if (hay(".step-tile")) gsap.from(".step-tile", { scaleY: 0.4, transformOrigin: "50% 100%", opacity: 0, duration: 0.9, stagger: 0.12, ease: "expo.out", scrollTrigger: { trigger: ".steps", start: "top 80%", once: true } });
     if (hay(".close-copy")) gsap.from(".close-copy > *", { y: 24, opacity: 0, duration: 0.8, stagger: 0.08, ease: "power3.out", scrollTrigger: { trigger: ".close", start: "top 70%", once: true } });
   }

@@ -9,9 +9,10 @@
 - [Serie 11 edición deportiva](https://tecnoding.com/producto/serie11-deportivo/): $35. Pantalla cuadrada grande. Correa deportiva perforada. Llamadas y notificaciones.
 - [Serie 11 clásico AAA](https://tecnoding.com/producto/serie11-clasico/): $35. Pantalla cuadrada grande. Correa de silicona. Llamadas y notificaciones.
 - [Watch 7 con audífonos](https://tecnoding.com/producto/watch7-audifonos/): $30. Reloj + audífonos inalámbricos. Dos correas incluidas. Llamadas por Bluetooth.
-- [L500 Pro](https://tecnoding.com/producto/l500-pro/): $30. Pantalla redonda. Correa de metal y de silicona. Llamadas por Bluetooth.
 - [Watch 7 Max](https://tecnoding.com/producto/watch7/): $28. Pantalla AMOLED redonda. Llamadas por Bluetooth. Carga magnética.
 - [GT5 Pro+](https://tecnoding.com/producto/gt5-pro/): $28. Pantalla AMOLED redonda. Llamadas por Bluetooth. Monitoreo de salud.
+- [FN-ST01 con mini ventilador](https://tecnoding.com/producto/fn-st01/): $25. Reloj, 4 correas y mini ventilador. El ventilador trae su base. Set listo para regalar.
+- [M10 Pro con cristales](https://tecnoding.com/producto/m10-pro/): $25. Bisel redondo con cristales. Correa rosa y brazalete con cristales. Caja dorada.
 - [C15 Pro](https://tecnoding.com/producto/c15-pro/): $25. Dos correas: silicona y metal. Pantalla redonda. Llamadas por Bluetooth.
 - [D2000 Ultra](https://tecnoding.com/producto/d2000/): $22. Diseño Ultra redondo. Dos correas incluidas. Llamadas por Bluetooth.
 - [C30 Pro Big](https://tecnoding.com/producto/c30/): $22. Pantalla grande de 2,19″. Diseño resistente. Varios modos deportivos.
@@ -31,6 +32,7 @@
 ## [Audífonos](https://tecnoding.com/categoria/audifonos/)
 
 - [Audífonos dobles Q10](https://tecnoding.com/producto/audifonos-q10/): $22. Dos pares en un estuche. Pantalla de batería. Bluetooth 5.4.
+- [Audífonos zarcillo con estuche de cámara](https://tecnoding.com/producto/audifonos-camara/): $18. Estuche de carga en forma de cámara retro. Se enganchan a la oreja. Naranja o crema.
 - [Audífonos zarcillo GQ-25](https://tecnoding.com/producto/audifonos-gq25/): $18. Se enganchan a la oreja. No tapan el oído. Estuche de carga.
 - [Audífonos S88](https://tecnoding.com/producto/audifonos-s88/): $18. Pantalla de batería en el estuche. Varios colores. Bluetooth.
 - [Audífonos zarcillo X51](https://tecnoding.com/producto/audifonos-x51/): $15. Tipo zarcillo, abiertos. Negro, beige o blanco. Bluetooth 5.4.
@@ -42,8 +44,6 @@
 
 ## [Humidificadores](https://tecnoding.com/categoria/humidificadores/)
 
-- [Humidificador de luces](https://tecnoding.com/producto/hum-luces/): $20. Cinco chorros de bruma. Luces de colores. Para aceites esenciales.
-- [Humidificador volcán](https://tecnoding.com/producto/hum-volcan/): $18. Bruma con efecto de llama. Para aceites esenciales. Ideal para el cuarto.
 - [Humidificador sunset](https://tecnoding.com/producto/hum-sunset/): $15. Lámpara de atardecer. Bruma fresca. Rosa o blanco.
 - [Humidificador jardín de flores](https://tecnoding.com/producto/hum-jardin-flores/): $15. Flores dentro de la cúpula. Luz cálida. Bruma fresca.
 - [Humidificador de flor](https://tecnoding.com/producto/hum-flor/): $15. Forma de florero con acabado tipo madera. Luz LED. Para aceites esenciales.
@@ -84,10 +84,6 @@
 - [Mini impresora recargable](https://tecnoding.com/producto/impresora-recargable/): $25. Batería recargable. Imprime desde la app. Blanca o azul.
 - [Mini impresora térmica](https://tecnoding.com/producto/impresora-clasica/): $25. Imprime por Bluetooth. No usa tinta. Incluye cable USB.
 - [Rollitos para mini impresora](https://tecnoding.com/producto/rollitos/): $2. Blancos, de colores o sticker. Precio por rollo.
-
-## [Videojuegos](https://tecnoding.com/categoria/videojuegos/)
-
-- [Consola SUP X7M](https://tecnoding.com/producto/sup-x7m/): $28. Mando extra para dos jugadores. Juegos clásicos incluidos. Recargable.
 
 ## [Accesorios](https://tecnoding.com/categoria/accesorios/)
 

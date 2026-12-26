@@ -3,7 +3,7 @@
 (() => {
   const lista = window.ESTRELLAS || [], C = window.CATALOGO || {};
   const $ = (id) => document.getElementById(id);
-  const pista = $("show-track");
+  const pista = $("show-track"), zona = $("escaparate");
   if (!pista || !lista.length) return;
   const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const laminas = [...pista.querySelectorAll(".show-slide")];
@@ -12,7 +12,8 @@
   const puntos = [...document.querySelectorAll("#show-dots button")];
   const n = lista.length;
 
-  let pos = 0, destino = 0, vel = 0, tomando = false, x0 = 0, ultimoX = 0, ultimoT = 0, actual = -1, relojAuto;
+  let pos = 0, destino = 0, vel = 0, tomando = false, x0 = 0, ultimoX = 0, ultimoT = 0, actual = -1, relojAuto, leyendo = false;
+  let mx = 0, my = 0, tx = 0, ty = 0; // inclinación que sigue al mouse
   const ancho = () => pista.clientWidth;
   // distancia más corta dando la vuelta: el carrusel es infinito
   const dist = (i, p) => { let d = i - p; d -= Math.round(d / n) * n; return d; };
@@ -23,6 +24,7 @@
     const e = lista[k], p = C[e.id];
     puntos.forEach((b, j) => b.setAttribute("aria-pressed", String(j === k)));
     $("show-name").textContent = p.n;
+    $("show-tag").textContent = e.sello;
     $("show-spec").textContent = e.frase;
     $("show-price").textContent = "$" + String(p.p).replace(".", ",");
     $("show-add").dataset.add = e.id;
@@ -37,14 +39,19 @@
       l.style.visibility = a > 1.2 ? "hidden" : "visible";
       if (a > 1.2) return;
       // el objeto se aleja y gira un poco como si estuviera sobre una base real
-      l.style.transform = `translate3d(${d * 62}%,0,0)`;
+      l.style.transform = `translate3d(${d * 46}vw,0,0)`;
       l.style.opacity = String(Math.max(0, 1 - a * 1.15));
-      objetos[i].style.transform = `rotateY(${d * -34}deg) translateZ(${-a * 260}px) scale(${1 - a * 0.1})`;
+      objetos[i].style.transform = `rotateY(${d * -34 + tx * 9}deg) rotateX(${ty * -4}deg) translateZ(${-a * 260}px) scale(${1 - a * 0.1})`;
     });
     poner(((Math.round(pos) % n) + n) % n);
   }
 
+  // el dibujo solo corre mientras algo se mueve y el escaparate está a la vista
+  let corriendo = false, aLaVista = true;
+  function despertar() { if (!corriendo && aLaVista) { corriendo = true; requestAnimationFrame(cuadro); } }
+
   function cuadro() {
+    if (quieto && !tomando) { pos = destino; vel = 0; }
     if (!tomando) {
       // resorte amortiguado: llega suave y sin rebote exagerado
       vel += (destino - pos) * 0.045;
@@ -52,22 +59,34 @@
       pos += vel;
       if (Math.abs(destino - pos) < 0.0005 && Math.abs(vel) < 0.0005) { pos = destino; vel = 0; }
     }
+    tx += (mx - tx) * 0.07; ty += (my - ty) * 0.07;
+    zona.style.setProperty("--tx", tx.toFixed(3));
+    zona.style.setProperty("--ty", ty.toFixed(3));
     pintar();
+    const enReposo = !tomando && pos === destino && !vel && Math.abs(mx - tx) + Math.abs(my - ty) < 0.004;
+    if (enReposo || !aLaVista) { corriendo = false; return; }
     requestAnimationFrame(cuadro);
   }
 
-  function ir(k) { destino = k; programar(); }
+  function ir(k) { destino = k; programar(); despertar(); }
   function programar() {
     clearTimeout(relojAuto);
-    if (!quieto) relojAuto = setTimeout(() => ir(Math.round(destino) + 1), 6500);
+    if (!quieto && !leyendo) relojAuto = setTimeout(() => (aLaVista ? ir(Math.round(destino) + 1) : programar()), 6500);
   }
+  // no cambia de producto mientras se apunta o se enfocan sus datos y botones
+  const ui = document.querySelector(".show-ui"), copia = $("show-copy");
+  const leer = (v) => { leyendo = v; programar(); };
+  copia.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") leer(true); });
+  copia.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") leer(false); });
+  ui.addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible")) leer(true); });
+  ui.addEventListener("focusout", () => leer(false));
+  new IntersectionObserver(([e]) => { aLaVista = e.isIntersecting; despertar(); }).observe(zona);
 
-  const zona = $("escaparate");
   zona.addEventListener("pointerdown", (e) => {
     if (e.target.closest("a,button") || (e.pointerType === "mouse" && e.button)) return;
     tomando = true; x0 = ultimoX = e.clientX; ultimoT = e.timeStamp; vel = 0;
     pista.classList.add("is-drag"); clearTimeout(relojAuto);
-    zona.setPointerCapture(e.pointerId);
+    zona.setPointerCapture(e.pointerId); despertar();
   });
   zona.addEventListener("pointermove", (e) => {
     if (!tomando) return;
@@ -76,6 +95,10 @@
     vel = -(dx / dt) * 16 / ancho() * 1.6;
     ultimoX = e.clientX; ultimoT = e.timeStamp;
   });
+  if (!quieto && matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    zona.addEventListener("pointermove", (e) => { mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1; despertar(); });
+    zona.addEventListener("pointerleave", () => { mx = my = 0; despertar(); });
+  }
   const soltar = () => {
     if (!tomando) return;
     tomando = false; pista.classList.remove("is-drag");
@@ -91,5 +114,5 @@
     if (e.key === "ArrowRight") ir(Math.round(destino) + 1);
   });
   programar();
-  requestAnimationFrame(cuadro);
+  despertar();
 })();
