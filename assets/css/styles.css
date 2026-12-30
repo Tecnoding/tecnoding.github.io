@@ -527,3 +527,10 @@ body.vista-cat .cat-all{display:none}
 @supports not (background:color-mix(in srgb,red 50%,blue)){
   .nuevo,.nuevo:not(:first-child){background:radial-gradient(70% 62% at 50% 36%,#7C93F5 0,#3A46A8 40%,#1B2160 80%)}
 }
+
+/* ---------- Agotados ---------- */
+.agotado{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;padding:8px 18px;border-radius:999px;background:var(--noche);color:#fff;font-size:15px;font-weight:800;white-space:nowrap;pointer-events:none}
+.is-agotado .tile-stage img,.is-agotado .nuevo-foto img,.is-agotado .pdp-stage img{opacity:.42;filter:grayscale(.7)}
+.pdp-stage .agotado{font-size:20px;padding:11px 26px}
+.add:disabled,.btn:disabled,.show .btn:disabled{background:#C9CFE4;color:var(--noche);box-shadow:none;transform:none;cursor:not-allowed}
+.is-agotado .pdp-buy .qty{display:none}
