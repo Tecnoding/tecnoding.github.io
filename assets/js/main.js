@@ -37,10 +37,17 @@
   }
 
   let agotados = new Set(); // ids agotados según Crecea
+  const limpio = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  // Productos que solo están en Crecea: sin página propia, se ven en su sección
+  const deCrecea = ({ id, nombre, seccion, precio }) => ({ n: String(nombre), p: precio > 0 ? precio : null, s: [], c: (Object.values(C).find((p) => p.g === seccion && !p.nuevo) || {}).c || "", g: seccion || "", v: [], f: [], col: [], k: [id], nuevo: true });
+  try { JSON.parse(localStorage.getItem("tecnoding-nuevos") || "[]").forEach((x) => { if (/^[\w-]{3,100}$/.test(x.id) && !C[x.id]) C[x.id] = deCrecea(x); }); } catch (e) { /* sin almacenamiento */ }
+  const fotoDe = (id) => (C[id].nuevo ? window.EXISTENCIAS.replace(/existencias$/, "foto/") + id : "/assets/img/productos/" + id + ".webp");
+  const paginaDe = (id) => (!C[id].nuevo ? `/producto/${C[id].u}/` : $(`footer a[href="/categoria/${C[id].g}/"]`) ? `/categoria/${C[id].g}/#p-${id}` : `/#p-${id}`);
 
   /* ---------- Carrito (se guarda en este navegador) ---------- */
   let carrito = [];
-  try { carrito = JSON.parse(localStorage.getItem("tecnoding-carrito") || "[]"); } catch (e) { carrito = []; }
+  const leerCarrito = () => { try { const g = JSON.parse(localStorage.getItem("tecnoding-carrito") || "[]"); return Array.isArray(g) ? g : []; } catch (e) { return carrito; } };
+  carrito = leerCarrito();
   // lo guardado se pone al día: fuera lo que ya no está y precio vigente de cada versión
   const precioDe = (p, v) => (p.v.length ? (p.v.find((x) => x[0] === v) || [])[1] : p.p);
   carrito = (Array.isArray(carrito) ? carrito : []).filter((i) => i && C[i.id] && i.cant > 0 && precioDe(C[i.id], i.v) != null).map((i) => ({ ...i, precio: precioDe(C[i.id], i.v) }));
@@ -50,7 +57,7 @@
   function agregar(id, variante, cant = 1, origen, color = "") {
     const p = C[id];
     if (!p) return;
-    if (agotados.has(id)) return avisar(p.n + " está agotado por ahora");
+    if (agotados.has(id)) return avisar(p.n + " se agotó");
     const v = variante || (p.v.length ? p.v.reduce((a, b) => (b[1] < a[1] ? b : a))[0] : ""); // sin elegir: la del precio "desde"
     color = color || (p.col.length ? p.col[0][0] : "");
     const precio = precioDe(p, v) ?? p.p;
@@ -69,7 +76,7 @@
     if (!origen || quieto) return;
     const desde = origen.getBoundingClientRect(), hasta = $("#cart-open").getBoundingClientRect();
     const img = document.createElement("img");
-    img.src = "/assets/img/productos/" + id + ".webp";
+    img.src = fotoDe(id);
     img.className = "fly";
     const lado = Math.min(140, desde.width);
     Object.assign(img.style, { left: desde.left + desde.width / 2 - lado / 2 + "px", top: desde.top + desde.height / 2 - lado / 2 + "px", width: lado + "px", height: lado + "px" });
@@ -99,8 +106,8 @@
     $("#cart-total").textContent = $("#cart-total-2").textContent = dinero(total());
     $("#cart-items").innerHTML = carrito.map((i, k) => `
       <li class="cart-item">
-        <span class="cart-item-img"><img src="/assets/img/productos/${i.id}.webp" alt=""></span>
-        <div><b><a href="/producto/${C[i.id].u}/">${C[i.id].n}</a></b>${opciones(i, k)}<small>${dinero(i.precio)} c/u</small>
+        <span class="cart-item-img"><img src="${fotoDe(i.id)}" alt=""></span>
+        <div><b><a href="${paginaDe(i.id)}">${limpio(C[i.id].n)}</a></b>${opciones(i, k)}<small>${dinero(i.precio)} c/u</small>
           <div class="qty"><button type="button" data-linea="${k}" data-d="-1" aria-label="Quitar uno">−</button><output>${i.cant}</output><button type="button" data-linea="${k}" data-d="1" aria-label="Agregar uno">+</button></div>
         </div>
         <div><span class="cart-item-price">${dinero(i.precio * i.cant)}</span><button type="button" class="cart-item-del" data-borrar="${k}">Quitar</button></div>
@@ -233,7 +240,7 @@
     const falta = !d.entrega ? "Elige cómo quieres recibir tu pedido." : !d.pago ? "Elige cómo vas a pagar." : !(d.nombre || "").trim() ? "Escribe tu nombre." : !carrito.length ? "Tu carrito está vacío." : "";
     err.textContent = falta;
     if (falta) return;
-    const lineas = carrito.map((i) => `• ${i.cant} × ${C[i.id].n}${i.v || i.color ? " (" + [i.v, i.color].filter(Boolean).join(", ") + ")" : ""} — ${dinero(i.precio * i.cant)}\n${location.origin}/producto/${C[i.id].u}/`);
+    const lineas = carrito.map((i) => `• ${i.cant} × ${C[i.id].n}${i.v || i.color ? " (" + [i.v, i.color].filter(Boolean).join(", ") + ")" : ""} — ${dinero(i.precio * i.cant)}\n${location.origin}${paginaDe(i.id)}`);
     let entrega = d.entrega;
     if (d.entrega === "Delivery en Barinas" && d.zona) entrega += " · " + d.zona;
     if (d.entrega === "Envío nacional") entrega += ` · ${d.agencia}${d.ciudad ? " · " + d.ciudad : ""}${d.cedula ? " · C.I. " + d.cedula : ""}`;
@@ -243,61 +250,121 @@
     avisar("¡Ding! Te abrimos WhatsApp con tu pedido");
   });
   pintarCarrito();
+  // otra pestaña cambió el carrito: esta se pone igual
+  addEventListener("storage", (ev) => { if (ev.key === "tecnoding-carrito") { carrito = leerCarrito().filter((i) => i && C[i.id] && i.cant > 0); pintarCarrito(); } });
 
-  /* ---------- Agotados: se leen del inventario de Crecea (solo si hay o no, nunca cantidades) ---------- */
-  const botones = new WeakMap(); // cómo era cada botón antes de marcarlo
-  function marcarAgotados() {
-    $$("[data-add], #sheet-add").forEach((b) => {
-      const id = b.dataset.add || sheet.dataset.id, no = agotados.has(id);
-      if (!C[id]) return;
-      if (!botones.has(b)) botones.set(b, [b.innerHTML, b.getAttribute("aria-label")]);
-      const [html, rotulo] = botones.get(b);
-      if (no !== b.disabled) {
-        b.disabled = no;
-        if (!b.classList.contains("add")) b.innerHTML = no ? "Agotado" : html;
+  /* ---------- Inventario de Crecea: lo agotado sale de la web y lo nuevo entra solo (nunca llegan cantidades) ---------- */
+  const servidor = (window.EXISTENCIAS || "").replace(/\/existencias$/, "");
+  const deSeccion = (g) => Object.keys(C).filter((id) => C[id].g === g && !agotados.has(id) && !C[id].sinFoto);
+  const tieneSeccion = (g) => !!g && !!$(`.rail-item[href="/categoria/${g}/"], .site-foot a[href="/categoria/${g}/"], footer a[href="/categoria/${g}/"]`);
+  const gridNuevos = $(".nuevos-grid"), listaNuevos = gridNuevos ? [...gridNuevos.children] : [];
+
+  // Ficha de un producto que solo está en Crecea: su foto, su nombre y su precio
+  function fichaNueva(id) {
+    const p = C[id], n = limpio(p.n), t = document.createElement("article");
+    const pregunta = `https://wa.me/${window.WHATSAPP}?text=${encodeURIComponent(`¡Hola, Tecnoding! 👋 Quiero saber el precio de ${p.n}.`)}`;
+    t.className = "tile is-foto";
+    t.id = "p-" + id;
+    t.dataset.id = id;
+    t.innerHTML = `<div class="tile-stage"><img src="${fotoDe(id)}" alt="${n}" decoding="async"></div>
+      <div class="tile-info"><h3 class="tile-name">${n}</h3><div class="tile-buy">${p.p == null
+        ? `<a class="btn btn-primary tile-pide" href="${pregunta}" target="_blank" rel="noopener">Consultar precio</a>`
+        : `<span class="price">${dinero(p.p)}</span><button class="add" type="button" data-add="${id}" aria-label="Agregar ${n} al carrito"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>`}</div></div>`;
+    return t;
+  }
+  function pintarNuevos() {
+    for (const id of Object.keys(C).filter((i) => C[i].nuevo)) {
+      const vieja = document.getElementById("p-" + id), huella = [C[id].n, C[id].p, C[id].g].join();
+      if (vieja && vieja.dataset.huella === huella) continue;
+      const ficha = fichaNueva(id);
+      ficha.dataset.huella = huella;
+      if (vieja) vieja.remove();
+      let sitio = C[id].g && $(`.cat[id="${C[id].g}"] .mosaic`);
+      // sin sección propia en la web, va en la portada
+      if (!sitio && !tieneSeccion(C[id].g) && $("#secciones")) {
+        if (!$("#mas-productos")) $("#secciones").insertAdjacentHTML("afterend", '<section class="cat is-open" id="mas-productos" aria-labelledby="mas-t"><div class="wrap"><header class="cat-head"><h2 class="cat-title" id="mas-t">Más productos</h2></header><div class="mosaic"></div></div></section>');
+        sitio = $("#mas-productos .mosaic");
       }
-      if (rotulo) b.setAttribute("aria-label", no ? C[id].n + ", agotado" : rotulo);
-    });
-    $$(".tile, .nuevo, .pdp").forEach((f) => {
-      const id = f.dataset.id || $("[data-add]", f).dataset.add, no = agotados.has(id), foto = $(".tile-stage, .nuevo-foto, .pdp-stage", f), sello = $(".agotado", foto);
-      f.classList.toggle("is-agotado", no);
-      if (no && !sello) foto.insertAdjacentHTML("beforeend", '<span class="agotado">Agotado</span>');
-      if (!no && sello) sello.remove();
-    });
-    // lo que leen los buscadores en la página de un producto
-    if (sheet) $$('script[type="application/ld+json"]').forEach((s) => {
-      const t = s.textContent.replace(/schema\.org\/(InStock|OutOfStock)/g, "schema.org/" + (agotados.has(sheet.dataset.id) ? "OutOfStock" : "InStock"));
-      if (t !== s.textContent) s.textContent = t;
-    });
-    const fuera = carrito.filter((i) => agotados.has(i.id));
-    if (fuera.length) {
-      carrito = carrito.filter((i) => !agotados.has(i.id));
-      guardar();
-      pintarCarrito();
-      const nombres = [...new Set(fuera.map((i) => C[i.id].n))];
-      avisar(nombres.join(", ") + (nombres.length > 1 ? " se agotaron y salieron" : " se agotó y salió") + " de tu carrito");
+      if (sitio) sitio.append(ficha);
     }
   }
-  function ponerExistencias(productos) {
+  function pintarInventario() {
+    pintarNuevos();
+    $$(".tile").forEach((t) => { t.hidden = agotados.has(t.dataset.id) || !!C[t.dataset.id]?.sinFoto; });
+    $$("#mas-productos, .pdp-rel").forEach((s) => { s.hidden = !$(".tile:not([hidden])", s); });
+    if (gridNuevos) {
+      const van = listaNuevos.filter((f) => !agotados.has($("[data-add]", f).dataset.add));
+      if (van.length !== gridNuevos.children.length || van.some((f, i) => f !== gridNuevos.children[i])) gridNuevos.replaceChildren(...van);
+      gridNuevos.closest("section").hidden = !van.length;
+    }
+    // secciones: cuántos productos tienen y, si se quedan sin ninguno, no se enseñan
+    $$('.rail-item, .sec-card, footer a[href^="/categoria/"]').forEach((a) => {
+      const ids = deSeccion(a.getAttribute("href").split("/")[2]);
+      (a.closest("li") || a).hidden = !ids.length;
+      if (!a.matches(".sec-card") || !ids.length) return;
+      $("small", a).textContent = ids.length + (ids.length === 1 ? " producto" : " productos");
+      const img = $("img", a), suya = (img.dataset.id ||= img.getAttribute("src").split("/").pop().replace(".webp", ""));
+      const src = fotoDe(ids.includes(suya) ? suya : ids[0]);
+      if (img.getAttribute("src") !== src) img.src = src;
+    });
+    const seccion = $(".vista-cat .cat[id]");
+    if (seccion && $(".mosaic", seccion)) {
+      const vacia = !$(".tile:not([hidden])", seccion), nota = $(".cat-vacia", seccion);
+      if (vacia && !nota) $(".mosaic", seccion).insertAdjacentHTML("beforebegin", '<p class="cat-intro cat-vacia">Por ahora no tenemos productos en esta sección. Elige otra o escríbenos por WhatsApp.</p>');
+      if (!vacia && nota) nota.remove();
+    }
+    window.AGOTADOS = agotados;
+    dispatchEvent(new Event("inventario")); // el carrusel se queda solo con lo que hay
+    if (window.ScrollTrigger) ScrollTrigger.refresh();
+  }
+  function cuadrarCarrito() {
+    const antes = JSON.stringify(carrito), fuera = carrito.filter((i) => agotados.has(i.id) || precioDe(C[i.id], i.v) == null);
+    carrito = carrito.filter((i) => !fuera.includes(i)).map((i) => ({ ...i, precio: precioDe(C[i.id], i.v) }));
+    if (JSON.stringify(carrito) === antes) return;
+    guardar();
+    pintarCarrito();
+    if (!fuera.length) return;
+    const nombres = [...new Set(fuera.map((i) => C[i.id].n))];
+    avisar(nombres.join(", ") + (nombres.length > 1 ? " se agotaron y salieron" : " se agotó y salió") + " de tu carrito");
+  }
+  function ponerExistencias(productos, reciente) {
     const hay = new Set(productos.filter((x) => x.hay).map((x) => x.id));
     // con varias fichas basta con que quede de una; si borraron la ficha en Crecea, tampoco hay
     agotados = new Set(Object.keys(C).filter((id) => C[id].k.length && !C[id].k.some((k) => hay.has(k))));
-    marcarAgotados();
+    pintarInventario();
+    cuadrarCarrito();
     if (!$("#search-res").hidden) buscar();
+    // la página de un producto que ya no hay lleva a su sección
+    if (reciente && sheet && agotados.has(sheet.dataset.id)) location.replace(deSeccion(C[sheet.dataset.id].g).length ? `/categoria/${C[sheet.dataset.id].g}/` : "/");
   }
-  window.marcarAgotados = marcarAgotados; // el carrusel cambia de producto y vuelve a marcar
+  // Lo que está en Crecea y no tiene página en la web entra cuando su foto carga de verdad
+  async function traerNuevos(productos) {
+    const conocidas = new Set(Object.values(C).filter((p) => !p.nuevo).flatMap((p) => p.k));
+    const van = productos.filter((x) => x.hay && !conocidas.has(x.id) && /^[\w-]{3,100}$/.test(x.id) && x.nombre);
+    const listos = await Promise.all(van.map((x) => new Promise((ok) => {
+      const img = new Image(), ya = C[x.id];
+      setTimeout(() => ok(!!ya), 6000); // una foto lenta no frena a las demás: entra en la próxima lectura
+      img.onload = () => ok(true);
+      img.onerror = () => { if (ya) ya.sinFoto = true; ok(false); };
+      img.src = servidor + "/foto/" + x.id;
+    })));
+    van.forEach((x, i) => { if (listos[i]) C[x.id] = deCrecea(x); });
+    try { localStorage.setItem("tecnoding-nuevos", JSON.stringify(van.filter((x, i) => listos[i]).map(({ id, nombre, seccion, precio }) => ({ id, nombre, seccion, precio })))); } catch (e) { /* sin almacenamiento */ }
+  }
   let mirado = 0;
   async function verExistencias() {
     if (!window.EXISTENCIAS || Date.now() - mirado < 6e4) return;
     mirado = Date.now();
     try {
       const r = await fetch(window.EXISTENCIAS), d = r.ok && (await r.json());
-      if (!d || !Array.isArray(d.productos) || !d.productos.length) return; // sin respuesta, la web sigue como estaba
-      ponerExistencias(d.productos);
-      localStorage.setItem("tecnoding-existencias", JSON.stringify({ en: Date.now(), productos: d.productos.map(({ id, hay }) => ({ id, hay })) }));
+      if (!d || !Array.isArray(d.productos) || !d.productos.some((x) => x.hay)) return; // sin respuesta útil, la web sigue como estaba
+      ponerExistencias(d.productos, true);
+      try { localStorage.setItem("tecnoding-existencias", JSON.stringify({ en: Date.now(), productos: d.productos.map(({ id, hay }) => ({ id, hay })) })); } catch (e) { /* sin almacenamiento */ }
+      await traerNuevos(d.productos);
+      ponerExistencias(d.productos, true);
     } catch (e) { /* sin conexión: sigue como estaba */ }
   }
-  // al cambiar de página se marca enseguida con lo último leído, mientras llega lo nuevo
+  // al cambiar de página se aplica enseguida lo último leído, mientras llega lo nuevo
   try { const g = JSON.parse(localStorage.getItem("tecnoding-existencias")); if (g && Date.now() - g.en < 6e5) ponerExistencias(g.productos); } catch (e) { /* sin almacenamiento */ }
   verExistencias();
   document.addEventListener("visibilitychange", () => { if (!document.hidden) verExistencias(); });
@@ -306,13 +373,13 @@
   /* ---------- Buscador de la barra ---------- */
   const norm = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const entrada = $("#search-input"), caja = $("#search-res");
-  const indice = Object.entries(C).map(([id, p]) => ({ id, p, t: norm([p.n, p.c, ...p.s, ...p.col.map((x) => x[0])].join(" ")) }));
+  const indice = () => Object.entries(C).filter(([id, p]) => !agotados.has(id) && !p.sinFoto).map(([id, p]) => ({ id, p, t: norm([p.n, p.c, ...p.s, ...p.col.map((x) => x[0])].join(" ")) }));
   function buscar() {
     const q = norm(entrada.value.trim());
     if (!q) { caja.hidden = true; return; }
     const pal = q.split(/\s+/);
-    const res = indice.filter((x) => pal.every((w) => x.t.includes(w))).slice(0, 8);
-    caja.innerHTML = res.length ? res.map(({ id, p }) => `<a href="/producto/${p.u}/"><img src="/assets/img/productos/${id}.webp" alt=""><span><b>${p.n}</b><small>${p.c}</small></span><strong>${agotados.has(id) ? "Agotado" : dinero(p.v.length ? Math.min(...p.v.map((v) => v[1])) : p.p)}</strong></a>`).join("") : "<p>No encontramos ese producto. Escríbenos por WhatsApp y te ayudamos.</p>";
+    const res = indice().filter((x) => pal.every((w) => x.t.includes(w))).slice(0, 8);
+    caja.innerHTML = res.length ? res.map(({ id, p }) => `<a href="${paginaDe(id)}"><img src="${fotoDe(id)}" alt=""><span><b>${limpio(p.n)}</b><small>${p.c}</small></span><strong>${p.p == null ? "Consultar" : dinero(p.v.length ? Math.min(...p.v.map((v) => v[1])) : p.p)}</strong></a>`).join("") : "<p>No encontramos ese producto. Escríbenos por WhatsApp y te ayudamos.</p>";
     caja.hidden = false;
   }
   entrada.addEventListener("input", buscar);

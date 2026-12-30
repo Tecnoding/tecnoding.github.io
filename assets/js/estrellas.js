@@ -1,16 +1,25 @@
 // Carrusel lateral de productos estrella: se arrastra con el dedo o el mouse, con inercia y profundidad.
 // Si un producto tiene video (assets/video/<id>.mp4), el avance del deslizamiento lo hace girar.
 (() => {
-  const lista = window.ESTRELLAS || [], C = window.CATALOGO || {};
+  let lista = window.ESTRELLAS || [];
+  const C = window.CATALOGO || {};
   const $ = (id) => document.getElementById(id);
   const pista = $("show-track"), zona = $("escaparate");
   if (!pista || !lista.length) return;
   const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const laminas = [...pista.querySelectorAll(".show-slide")];
-  const objetos = laminas.map((l) => l.querySelector(".show-object"));
-  const videos = laminas.map((l) => l.querySelector("video"));
-  const puntos = [...document.querySelectorAll("#show-dots button")];
-  const n = lista.length;
+  const todas = [...pista.querySelectorAll(".show-slide")].map((l, i) => ({ e: lista[i], l, b: document.querySelectorAll("#show-dots button")[i] }));
+  let laminas, objetos, videos, puntos, n;
+  // El carrusel solo pasa por los productos que hay
+  function elegir() {
+    const van = todas.filter((x) => !window.AGOTADOS?.has(x.e.id));
+    if (laminas && van.length === n && van.every((x, i) => x.l === laminas[i])) return false;
+    todas.forEach((x) => { const si = van.includes(x); x.l.hidden = !si; x.b.closest("li").hidden = !si; if (!si) x.l.querySelector("video")?.pause(); });
+    lista = van.map((x) => x.e); laminas = van.map((x) => x.l); puntos = van.map((x) => x.b); n = van.length;
+    objetos = laminas.map((l) => l.querySelector(".show-object")); videos = laminas.map((l) => l.querySelector("video"));
+    zona.hidden = !n;
+    return true;
+  }
+  elegir();
 
   let pos = 0, destino = 0, vel = 0, tomando = false, x0 = 0, ultimoX = 0, ultimoT = 0, actual = -1, relojAuto, leyendo = false;
   let mx = 0, my = 0, tx = 0, ty = 0; // inclinación que sigue al mouse
@@ -28,13 +37,13 @@
     $("show-spec").textContent = e.frase;
     $("show-price").textContent = "$" + String(p.p).replace(".", ",");
     $("show-add").dataset.add = e.id;
-    window.marcarAgotados?.();
     $("show-more").href = "/producto/" + window.CATALOGO[e.id].u + "/";
     if (window.gsap && !quieto) gsap.fromTo("#show-copy > *", { x: 18, opacity: 0 }, { x: 0, opacity: 1, duration: 0.55, stagger: 0.04, ease: "power3.out", overwrite: true });
     videos.forEach((v, j) => { if (v) { if (j === k && !quieto) v.play().catch(() => {}); else v.pause(); } });
   }
 
   function pintar() {
+    if (!n) return;
     laminas.forEach((l, i) => {
       const d = dist(i, pos), a = Math.abs(d);
       l.style.visibility = a > 1.2 ? "hidden" : "visible";
@@ -109,7 +118,13 @@
   zona.addEventListener("pointercancel", soltar);
   $("show-prev").addEventListener("click", () => ir(Math.round(destino) - 1));
   $("show-next").addEventListener("click", () => ir(Math.round(destino) + 1));
-  puntos.forEach((b, k) => b.addEventListener("click", () => ir(Math.round(destino) + dist(k, destino))));
+  todas.forEach(({ b }) => b.addEventListener("click", () => ir(Math.round(destino) + dist(puntos.indexOf(b), destino))));
+  addEventListener("inventario", () => {
+    const id = lista[actual]?.id;
+    if (!elegir()) return;
+    pos = destino = Math.max(0, lista.findIndex((e) => e.id === id)); vel = 0; actual = -1;
+    pintar(); programar(); despertar();
+  });
   pista.addEventListener("keydown", (e) => {
     if (e.key === "ArrowLeft") ir(Math.round(destino) - 1);
     if (e.key === "ArrowRight") ir(Math.round(destino) + 1);

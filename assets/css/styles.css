@@ -528,9 +528,11 @@ body.vista-cat .cat-all{display:none}
   .nuevo,.nuevo:not(:first-child){background:radial-gradient(70% 62% at 50% 36%,#7C93F5 0,#3A46A8 40%,#1B2160 80%)}
 }
 
-/* ---------- Agotados ---------- */
-.agotado{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;padding:8px 18px;border-radius:999px;background:var(--noche);color:#fff;font-size:15px;font-weight:800;white-space:nowrap;pointer-events:none}
-.is-agotado .tile-stage img,.is-agotado .nuevo-foto img,.is-agotado .pdp-stage img{opacity:.42;filter:grayscale(.7)}
-.pdp-stage .agotado{font-size:20px;padding:11px 26px}
-.add:disabled,.btn:disabled,.show .btn:disabled{background:#C9CFE4;color:var(--noche);box-shadow:none;transform:none;cursor:not-allowed}
-.is-agotado .pdp-buy .qty{display:none}
+/* ---------- Inventario de Crecea: lo agotado no se ve y lo nuevo entra con su foto ---------- */
+.tile[hidden],.show[hidden],.show-slide[hidden],.show-dots li[hidden],.rail-list li[hidden],.sec-grid li[hidden],footer a[hidden],.nuevos[hidden],.cat[hidden]{display:none!important}
+.nuevos-grid:has(>.nuevo:nth-child(2):last-child){grid-template-rows:auto}
+.nuevos-grid:has(>.nuevo:only-child){grid-template-columns:1fr;grid-template-rows:auto}
+.tile.is-foto{scroll-margin-top:150px}
+.tile.is-foto .tile-stage img{mix-blend-mode:multiply;filter:none}
+.tile-pide{padding:10px 14px;font-size:13px;white-space:nowrap}
+.cat-vacia{margin-bottom:32px}
